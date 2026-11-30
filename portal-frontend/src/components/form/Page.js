@@ -6,6 +6,7 @@ export const Page = forwardRef(
     {
       children,
       title,
+      description,
       formData,
       handleInputChange,
       handleFileChange,
@@ -51,6 +52,7 @@ export const Page = forwardRef(
             <h2 className="page-title">{title}</h2>
           </header>
         )}
+        {description && <p className="page-description">{description}</p>}
         <div className="page-fields">{childrenWithProps}</div>
       </section>
     );

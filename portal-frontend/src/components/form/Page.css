@@ -58,6 +58,13 @@
   color: var(--hd-ink);
 }
 
+.page-description {
+  margin: 0 0 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--hd-ink);
+}
+
 .page-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

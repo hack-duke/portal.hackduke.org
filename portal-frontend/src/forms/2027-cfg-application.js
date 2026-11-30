@@ -138,5 +138,57 @@ export const CFG_APPLICATION_2027 = {
         releasing the organizers from any liability for injury, loss, or damage.
       </CheckQuestion>
     </Page>,
+    <Page
+      key="mlh"
+      title="MLH Agreements"
+      // Remove this disclaimer once we reach MLH's official Membership Stage.
+      description="We are currently in the process of partnering with MLH. The following 3 checkboxes are for this partnership. If we do not end up partnering with MLH, your information will not be shared."
+    >
+      <CheckQuestion name="mlh_code_of_conduct_agr" required>
+        I have read and agree to the{" "}
+        <a
+          href="https://github.com/MLH/mlh-policies/blob/main/code-of-conduct.md"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          MLH Code of Conduct
+        </a>
+        .
+      </CheckQuestion>
+      <CheckQuestion name="mlh_data_sharing_agr" required>
+        I authorize you to share my application/registration information with
+        Major League Hacking for event administration, ranking, and
+        administration (including the creation of linked accounts on MLH and DEV
+        (dev.to)) in line with the{" "}
+        <a
+          href="https://github.com/MLH/mlh-policies/blob/main/privacy-policy.md"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          MLH Privacy Policy
+        </a>
+        . I further agree to the terms of both the{" "}
+        <a
+          href="https://github.com/MLH/mlh-policies/blob/main/contest-terms.md"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          MLH Contest Terms and Conditions
+        </a>{" "}
+        and the{" "}
+        <a
+          href="https://github.com/MLH/mlh-policies/blob/main/privacy-policy.md"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          MLH Privacy Policy
+        </a>
+        .
+      </CheckQuestion>
+      <CheckQuestion name="mlh_email_permission">
+        I authorize MLH + DEV to send me occasional emails about relevant
+        events, career opportunities, and community announcements.
+      </CheckQuestion>
+    </Page>,
   ],
 };

@@ -8,6 +8,7 @@ test("reads sections, labels and question kinds from the 2027 form", () => {
     "Education",
     "About You",
     "Agreements",
+    "MLH Agreements",
   ]);
 
   const byName = Object.fromEntries(
@@ -17,4 +18,7 @@ test("reads sections, labels and question kinds from the 2027 form", () => {
   expect(byName.major).toMatchObject({ kind: "short", label: "Major(s)" });
   expect(byName.why_hackduke.kind).toBe("long");
   expect(byName.waiver_agr.kind).toBe("check");
+  expect(byName.mlh_code_of_conduct_agr.kind).toBe("check");
+  expect(byName.mlh_data_sharing_agr.kind).toBe("check");
+  expect(byName.mlh_email_permission.kind).toBe("check");
 });

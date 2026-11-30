@@ -38,7 +38,10 @@ const LoginPage = () => {
             className="mentor-button"
             variant="secondary"
             onClick={() =>
-              window.open("https://forms.gle/iE2HH3dAPe3ubKwdA", "_blank")
+              window.open(
+                "https://docs.google.com/forms/d/e/1FAIpQLSe5j0TF_o1TriL38P1zxv5cwJpdE_zpB37vbovY5UpkmaRN0Q/viewform",
+                "_blank",
+              )
             }
           >
             Mentor/Judge
