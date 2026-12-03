@@ -7,6 +7,7 @@ import Button from "../components/Button";
 import "./LoginPage.css";
 import Countdown from "react-countdown";
 import CountdownRenderer from "../components/CountdownRenderer";
+import { EVENT_INFO } from "../portal/eventInfo";
 
 const LoginPage = () => {
   const { loginWithRedirect, isAuthenticated } = useAuth0();
@@ -37,7 +38,10 @@ const LoginPage = () => {
             className="mentor-button"
             variant="secondary"
             onClick={() =>
-              window.open("https://forms.gle/iE2HH3dAPe3ubKwdA", "_blank")
+              window.open(
+                "https://docs.google.com/forms/d/e/1FAIpQLSe5j0TF_o1TriL38P1zxv5cwJpdE_zpB37vbovY5UpkmaRN0Q/viewform",
+                "_blank",
+              )
             }
           >
             Mentor/Judge
@@ -45,7 +49,7 @@ const LoginPage = () => {
         </div>
         {!priorityCompleted && (
           <Countdown
-            date={new Date("2026-01-01T23:59:59-05:00")}
+            date={new Date(EVENT_INFO.priorityDeadline)}
             onComplete={() => setPriorityCompleted(true)}
             renderer={({ days, hours, minutes, seconds }) => (
               <CountdownRenderer
@@ -61,7 +65,7 @@ const LoginPage = () => {
 
         {priorityCompleted && (
           <Countdown
-            date={new Date("2026-01-16T23:59:59-05:00")}
+            date={new Date(EVENT_INFO.finalDeadline)}
             renderer={({ days, hours, minutes, seconds }) => (
               <CountdownRenderer
                 days={days}

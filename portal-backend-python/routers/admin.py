@@ -17,6 +17,7 @@ from models.response import Response
 from models.form import Form as Form1
 from pydantic import BaseModel
 from services.google_sheets import export_applicants_to_sheets
+from models.question import Question
 
 
 async def _user_has_role(db: AsyncSession, user_id: UUID, role: RoleEnum) -> bool:
@@ -32,14 +33,15 @@ async def _require_admin(db: AsyncSession, user_id: UUID) -> None:
     if not await _user_has_role(db, user_id, RoleEnum.ADMIN):
         raise HTTPException(status_code=403, detail="User is not an admin")
 
+
 router = APIRouter()
 auth = VerifyToken()
 
 # Constants
 LOCK_TIMEOUT_HOURS = 1
 LOCK_TIMEOUT_SECONDS = LOCK_TIMEOUT_HOURS * 3600
-CURRENT_FORM_KEY = "2026-cfg-application"
-RESUME_QUESTION_ID = "0f9782ba-7b18-418d-90ad-ec13a9b467c5"
+CURRENT_FORM_KEY = "2027-cfg-application"
+RESUME_QUESTION_KEY = "resume"
 RESUME_S3_BASE_URL = "https://hackathon-resume-bucket.s3.us-east-2.amazonaws.com/"
 
 
@@ -200,7 +202,9 @@ async def check_admin_status(
     new_session_id = str(uuid_lib.uuid4())
     await _invalidate_other_sessions(db, user.id, new_session_id)
 
-    return AdminCheckResponse(is_admin=is_admin, roles=role_names, session_id=new_session_id)
+    return AdminCheckResponse(
+        is_admin=is_admin, roles=role_names, session_id=new_session_id
+    )
 
 
 @router.get("/next-application", response_model=ApplicationResponse)
@@ -261,13 +265,20 @@ async def get_next_application(
     # Fetch resume URL if available
     resume_url = None
     resume_response = (
-        (await db.scalars(select(Response)
-        .where(Response.application_id == next_app.id)
-        .where(Response.question_id == UUID(RESUME_QUESTION_ID)).limit(1))).first()
+        (await db.scalars(
+            select(Response)
+            .join(Question, Question.id == Response.question_id)
+            .where(Response.application_id == next_app.id)
+            .where(
+                Question.form_key == CURRENT_FORM_KEY,
+                Question.question_key == RESUME_QUESTION_KEY,
+            )
+            .limit(1)
+        )).first()
     )
     if resume_response and resume_response.file_s3_key:
         # normalized_key = unquote(resume_response.file_s3_key)
-        encoded_key = quote(resume_response.file_s3_key, safe='/')
+        encoded_key = quote(resume_response.file_s3_key, safe="/")
         resume_url = RESUME_S3_BASE_URL + encoded_key
 
     return ApplicationResponse(
@@ -319,7 +330,9 @@ async def submit_decision(
 
     # Verify this admin has the lock
     if app.locked_by != user.id:
-        raise HTTPException(status_code=403, detail="You do not have the lock on this application")
+        raise HTTPException(
+            status_code=403, detail="You do not have the lock on this application"
+        )
 
     # Process decision
     decision = decision_request.decision.lower()
@@ -495,6 +508,8 @@ async def list_applications(
         email = submission.get("email", "")
         university = submission.get("university", "")
         major = submission.get("major", "")
+        if isinstance(major, list):  # multi-select since the 2027 form
+            major = ", ".join(str(m) for m in major)
         graduation_year = str(submission.get("graduation_year", ""))
         country = submission.get("country", "")
 
@@ -505,20 +520,22 @@ async def list_applications(
             if search_lower not in searchable:
                 continue
 
-        result.append(ApplicationListItem(
-            id=str(app.id),
-            status=app.status.value,
-            first_name=first_name,
-            last_name=last_name,
-            pref_name=pref_name,
-            email=email,
-            university=university,
-            major=major,
-            graduation_year=graduation_year,
-            country=country,
-            created_at=app.created_at.isoformat(),
-            decided_by=str(app.decided_by) if app.decided_by else None,
-        ))
+        result.append(
+            ApplicationListItem(
+                id=str(app.id),
+                status=app.status.value,
+                first_name=first_name,
+                last_name=last_name,
+                pref_name=pref_name,
+                email=email,
+                university=university,
+                major=major,
+                graduation_year=graduation_year,
+                country=country,
+                created_at=app.created_at.isoformat(),
+                decided_by=str(app.decided_by) if app.decided_by else None,
+            )
+        )
 
     return ApplicationListResponse(
         applications=result,
@@ -585,12 +602,19 @@ async def get_application(
     # Fetch resume URL if available
     resume_url = None
     resume_response = (
-        (await db.scalars(select(Response)
-        .where(Response.application_id == app.id)
-        .where(Response.question_id == UUID(RESUME_QUESTION_ID)).limit(1))).first()
+        (await db.scalars(
+            select(Response)
+            .join(Question, Question.id == Response.question_id)
+            .where(Response.application_id == app.id)
+            .where(
+                Question.form_key == CURRENT_FORM_KEY,
+                Question.question_key == RESUME_QUESTION_KEY,
+            )
+            .limit(1)
+        )).first()
     )
     if resume_response and resume_response.file_s3_key:
-        encoded_key = quote(resume_response.file_s3_key, safe='/')
+        encoded_key = quote(resume_response.file_s3_key, safe="/")
         resume_url = RESUME_S3_BASE_URL + encoded_key
 
     return SingleApplicationResponse(
@@ -800,26 +824,32 @@ async def export_to_sheets(
     accepted_applicants = []
     for app in accepted_apps:
         submission = app.submission_json or {}
-        accepted_applicants.append({
-            "user_id": str(app.user_id),
-            "email": submission.get("email", ""),
-        })
+        accepted_applicants.append(
+            {
+                "user_id": str(app.user_id),
+                "email": submission.get("email", ""),
+            }
+        )
 
     rejected_applicants = []
     for app in rejected_apps:
         submission = app.submission_json or {}
-        rejected_applicants.append({
-            "user_id": str(app.user_id),
-            "email": submission.get("email", ""),
-        })
+        rejected_applicants.append(
+            {
+                "user_id": str(app.user_id),
+                "email": submission.get("email", ""),
+            }
+        )
 
     confirmed_applicants = []
     for app in confirmed_apps:
         submission = app.submission_json or {}
-        confirmed_applicants.append({
-            "user_id": str(app.user_id),
-            "email": submission.get("email", ""),
-        })
+        confirmed_applicants.append(
+            {
+                "user_id": str(app.user_id),
+                "email": submission.get("email", ""),
+            }
+        )
 
     # Export to Google Sheets
     try:
@@ -831,7 +861,9 @@ async def export_to_sheets(
         )
         return ExportResponse(**result)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to export to Google Sheets: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Failed to export to Google Sheets: {str(e)}"
+        )
 
 
 class ExceptionListResponse(BaseModel):
@@ -872,8 +904,7 @@ async def get_exception_list(
         raise HTTPException(status_code=404, detail="Form not found")
 
     return ExceptionListResponse(
-        form_key=form.form_key,
-        exception_emails=form.exception_emails or []
+        form_key=form.form_key, exception_emails=form.exception_emails or []
     )
 
 
@@ -912,8 +943,7 @@ async def add_exception_email(
         await db.commit()
 
     return ExceptionListResponse(
-        form_key=form.form_key,
-        exception_emails=form.exception_emails or []
+        form_key=form.form_key, exception_emails=form.exception_emails or []
     )
 
 
@@ -948,6 +978,5 @@ async def remove_exception_email(
     await db.commit()
 
     return ExceptionListResponse(
-        form_key=form.form_key,
-        exception_emails=form.exception_emails or []
+        form_key=form.form_key, exception_emails=form.exception_emails or []
     )

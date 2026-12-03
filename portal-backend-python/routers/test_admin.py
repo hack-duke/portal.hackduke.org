@@ -83,12 +83,12 @@ async def test_non_admin_user(test_session, client):
 @pytest_asyncio.fixture
 async def test_form(test_session, client):
     """Create a test form."""
-    form_key = "2026-cfg-application"  # Must match CURRENT_FORM_KEY in admin.py
+    form_key = "2027-cfg-application"  # Must match CURRENT_FORM_KEY in admin.py
     # Delete any existing form with this key from previous test runs
     await test_session.execute(delete(Form).filter(Form.form_key == form_key))
     await test_session.flush()
 
-    form = Form(form_key=form_key, year=2026, is_open=True)
+    form = Form(form_key=form_key, year=2027, is_open=True)
     test_session.add(form)
     await test_session.flush()
     return form
@@ -159,10 +159,10 @@ class TestAdminAuth:
         """Test that unauthenticated requests are rejected."""
         # Override with a bad auth that raises an exception
         from fastapi import HTTPException
-        
+
         def mock_verify_fails():
             raise HTTPException(status_code=401, detail="Unauthorized")
-        
+
         app.dependency_overrides[auth.verify] = mock_verify_fails
         
         response = (await client.post("/admin/auth/check"))
@@ -177,7 +177,7 @@ class TestNextApplication:
         # First, authenticate
         auth_response = (await client.post("/admin/auth/check"))
         session_id = auth_response.json()["session_id"]
-        
+
         # Get next application
         response = (await client.get(
             "/admin/next-application",
@@ -196,7 +196,7 @@ class TestNextApplication:
         """Test that application gets locked when retrieved."""
         auth_response = (await client.post("/admin/auth/check"))
         session_id = auth_response.json()["session_id"]
-        
+
         # Get application
         (await client.get(
             "/admin/next-application",
@@ -248,7 +248,7 @@ class TestNextApplication:
             params={"session_id": session_id1}
         ))
         retrieved_app1_id = response1.json()["id"]
-        
+
         # Admin2 tries to get next app (should get app2, not app1)
         app.dependency_overrides[auth.verify] = lambda: {"sub": admin2_auth0_id}
         auth_response2 = (await client.post("/admin/auth/check"))
@@ -259,7 +259,7 @@ class TestNextApplication:
             params={"session_id": session_id2}
         ))
         retrieved_app2_id = response2.json()["id"]
-        
+
         assert retrieved_app1_id != retrieved_app2_id
         assert retrieved_app2_id == str(app2.id)
 
@@ -300,7 +300,7 @@ class TestSubmitDecision:
             params={"session_id": session_id}
         ))
         app_id = app_response.json()["id"]
-        
+
         # Submit decision
         decision_response = (await client.post(
             f"/admin/application/{app_id}/decision",
@@ -311,7 +311,7 @@ class TestSubmitDecision:
         assert decision_response.status_code == 200
         data = decision_response.json()
         assert data["status"].lower() == "accepted"
-        
+
         # Verify in database
         app = (await test_session.scalars(select(Application).filter(Application.id == pending_applications[0].id).limit(1))).first()
         assert app.status == ApplicationStatus.ACCEPTED
@@ -330,7 +330,7 @@ class TestSubmitDecision:
             params={"session_id": session_id}
         ))
         app_id = app_response.json()["id"]
-        
+
         # Submit decision
         decision_response = (await client.post(
             f"/admin/application/{app_id}/decision",
@@ -341,7 +341,7 @@ class TestSubmitDecision:
         assert decision_response.status_code == 200
         data = decision_response.json()
         assert data["status"] == "rejected"
-        
+
         # Verify in database
         app = (await test_session.scalars(select(Application).filter(Application.id == pending_applications[0].id).limit(1))).first()
         assert app.status == ApplicationStatus.REJECTED
@@ -359,7 +359,7 @@ class TestSubmitDecision:
             params={"session_id": session_id}
         ))
         app_id = app_response.json()["id"]
-        
+
         # Accept
         (await client.post(
             f"/admin/application/{app_id}/decision",
@@ -372,7 +372,7 @@ class TestSubmitDecision:
         assert app_obj.status == ApplicationStatus.ACCEPTED
         assert app_obj.decided_by is not None
         admin_user_id = test_admin_user.id
-        
+
         # Now we need to get the app again to lock it (since accepting unlocks it)
         # Then we can change decision back to pending
         app_response2 = (await client.get(
@@ -394,7 +394,7 @@ class TestSubmitDecision:
         ))
         
         assert decision_response.status_code == 200
-        
+
         # Verify decided_by is cleared and status is pending
         await test_session.refresh(app_obj)
         assert app_obj.status == ApplicationStatus.PENDING
@@ -423,7 +423,7 @@ class TestSubmitDecision:
             params={"session_id": session_id1}
         ))
         app_id = app_response.json()["id"]
-        
+
         # Admin2 tries to decide
         app.dependency_overrides[auth.verify] = lambda: {"sub": admin2_auth0_id}
         auth_response2 = (await client.post("/admin/auth/check"))
@@ -465,7 +465,7 @@ class TestStats:
     ):
         """Test that stats return both global and personal counts."""
         admin_user_obj = test_admin_user
-        
+
         # Create applications in different states
         accepted_by_admin = Application(
             user_id=test_non_admin_user.id,
@@ -484,7 +484,7 @@ class TestStats:
             form_key=test_form.form_key,
             status=ApplicationStatus.PENDING,
         )
-        
+
         test_session.add_all([accepted_by_admin, rejected_by_admin, pending])
         await test_session.flush()
         
@@ -499,12 +499,12 @@ class TestStats:
         
         assert stats_response.status_code == 200
         data = stats_response.json()
-        
+
         # Global stats
         assert data["total_pending"] == 1
         assert data["total_accepted"] == 1
         assert data["total_rejected"] == 1
-        
+
         # Personal stats
         assert data["user_accepted"] == 1
         assert data["user_rejected"] == 1
@@ -549,11 +549,11 @@ class TestLogout:
         # Login
         auth_response = (await client.post("/admin/auth/check"))
         session_id = auth_response.json()["session_id"]
-        
+
         # Logout
         logout_response = (await client.post("/admin/logout"))
         assert logout_response.status_code == 200
-        
+
         # Verify session is cleared
         ping_response = (await client.get(
             "/admin/ping",
@@ -569,7 +569,7 @@ class TestLogout:
         
         auth_response = (await client.post("/admin/auth/check"))
         session_id = auth_response.json()["session_id"]
-        
+
         # Lock multiple apps
         for _ in range(2):
             (await client.get(
@@ -591,7 +591,7 @@ class TestLockTimeout:
     ):
         """Test that expired locks are released when getting next application."""
         admin_user_obj = test_admin_user
-        
+
         # Create a single pending app with an old lock
         app_with_expired_lock = Application(
             user_id=test_non_admin_user.id,
