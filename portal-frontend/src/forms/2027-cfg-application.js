@@ -96,7 +96,7 @@ export const CFG_APPLICATION_2027 = {
       />
       <LongQuestion
         name="why_track"
-        label="Which of our five tracks excites you the most (Education, Finance, Health, Interactive Media, Sustainability)? Why? (100 words)"
+        label="Which of our six tracks excites you the most (Education, Finance, Hardware, Healthcare, Interactive Media, Sustainability)? Why? (100 words)"
         rows={2}
         maxWords={100}
         required
